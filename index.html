@@ -1,0 +1,421 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Para Emma</title>
+<style>
+/* Layout: pantalla de bienvenida rosa y sobres; cartas en overlay negro de pantalla completa. */
+:root{
+  --bg:#fff7f9; --fg:#2a2326; --rosa:#f2a7bd; --rosa-suave:#fbdbe5; --plata:#b9bec7; --acento:#d96a8c;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#1b1619; --fg:#f8e9ee; --rosa:#e9869f; --rosa-suave:#4a2e37; --plata:#8a909a; --acento:#f2a7bd; color-scheme: dark; } }
+:root[data-theme="dark"]{ --bg:#1b1619; --fg:#f8e9ee; --rosa:#e9869f; --rosa-suave:#4a2e37; --plata:#8a909a; --acento:#f2a7bd; color-scheme: dark; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Quicksand",system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));min-height:100vh;overflow-x:hidden}
+@import url("https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600&family=Playfair+Display:ital@1&display=swap");
+h1,h2,.script{font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:400;text-wrap:balance}
+.screen{display:none;min-height:100vh;padding-block:2rem 6rem;text-align:center}
+.screen.activa{display:block;animation:entrar .6s ease both}
+@keyframes entrar{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.deco{position:fixed;pointer-events:none;opacity:.5;width:44px;height:44px}
+.bow{position:fixed;opacity:.35;width:34px;pointer-events:none}
+.tulipan-svg{width:70px;height:auto}
+/* sobre cerrado */
+.sobre{position:relative;width:min(78vw,300px);aspect-ratio:1.5;margin:1.5rem auto;background:var(--rosa-suave);border:1px solid var(--plata);border-radius:10px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.08);transition:transform .25s;}
+.sobre:active{transform:scale(.98)}
+.sobre::before{content:"";position:absolute;inset:0;background:linear-gradient(to bottom right,transparent 49.5%,var(--plata) 50%,transparent 51%),linear-gradient(to bottom left,transparent 49.5%,var(--plata) 50%,transparent 51%);border-radius:10px;opacity:.5}
+.solapa{position:absolute;left:0;right:0;top:0;height:50%;background:var(--rosa);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transition:transform .8s ease;border-radius:10px 10px 0 0}
+.sobre.abierto .solapa{transform:rotateX(180deg)}
+.sobre-label{position:absolute;inset:auto 0 12% 0;font-size:.95rem;color:var(--fg)}
+.boton{font:inherit;margin-top:1.2rem;padding:.8rem 1.6rem;border:1px solid var(--plata);border-radius:999px;background:transparent;color:var(--fg);cursor:pointer;min-height:44px}
+.boton.principal{background:var(--rosa);border-color:var(--rosa);color:#2a2326}
+.frase{font-size:1.05rem;margin:.5rem auto;max-width:28ch;line-height:1.6}
+.grid-cartas{display:grid;gap:1.2rem;margin-top:1.5rem;justify-items:center}
+.carta-card{width:min(78vw,300px);text-align:left}
+.carta-card .sobre{margin:0 auto}
+.leida{font-size:.8rem;color:var(--acento);min-height:1.2em}
+nav.menu{position:fixed;bottom:max(12px,env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:flex;gap:.3rem;background:var(--bg);border:1px solid var(--plata);border-radius:999px;padding:.3rem;z-index:20}
+nav.menu button{font:inherit;font-size:.85rem;border:0;background:transparent;color:var(--fg);padding:.5rem .8rem;border-radius:999px;cursor:pointer;min-height:40px}
+nav.menu button.activo{background:var(--rosa-suave)}
+.musica{margin-top:1rem;font-size:.85rem}
+.musica a{color:var(--acento)}
+/* overlay de lectura */
+#lectura{position:fixed;inset:0;background:#000;color:#fff;z-index:50;display:none;flex-direction:column;overflow:hidden}
+#lectura.activa{display:flex}
+#progreso{height:3px;background:var(--rosa);width:0;flex:none}
+#scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:max(24px,env(safe-area-inset-top,0px)) max(22px,env(safe-area-inset-left,0px)) 6rem;position:relative;z-index:2}
+#lectura .volver{position:absolute;top:max(14px,env(safe-area-inset-top,0px));right:14px;z-index:5;font:inherit;font-size:.85rem;background:transparent;border:1px solid #f2a7bd;color:#f2a7bd;border-radius:999px;padding:.4rem .9rem;min-height:40px;cursor:pointer}
+#lectura h2{color:#fbdbe5;font-size:1.5rem;margin:1.5rem 0 1rem;text-align:left}
+#lectura p{font-size:1.05rem;line-height:1.75;margin:0 0 1.1rem;opacity:0;transform:translateY(6px);transition:opacity .9s ease,transform .9s ease;max-width:62ch}
+#lectura p.visible{opacity:1;transform:none}
+#lectura .firma{color:#f2a7bd;margin-top:2rem;opacity:0;transition:opacity 1.2s}
+#lectura .firma.visible{opacity:1}
+.cierre{text-align:center;margin-top:2.5rem;color:#fbdbe5;font-style:italic;opacity:0;transition:opacity 1.2s;font-family:"Playfair Display",Georgia,serif}
+.cierre.visible{opacity:1}
+#capa-tulipanes{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.tulipan-flotante{position:absolute;bottom:-80px;width:56px;opacity:0;animation:subir var(--dur,7s) ease-in-out forwards}
+@keyframes subir{0%{transform:translateY(0);opacity:0}15%{opacity:.85}70%{opacity:.7}100%{transform:translateY(-38vh);opacity:0}}
+.petalo{position:absolute;top:-20px;width:10px;height:14px;background:#f2a7bd;border-radius:70% 0 70% 0;opacity:.6;animation:caer var(--dur2,9s) linear forwards}
+@keyframes caer{to{transform:translateY(110vh) rotate(360deg)}}
+.destello{position:absolute;color:#fbdbe5;font-size:12px;opacity:.6;pointer-events:none}
+.sobre-lectura{width:min(72vw,260px);aspect-ratio:1.5;margin:0 auto 1rem;position:relative;background:#2a1d22;border:1px solid #f2a7bd;border-radius:10px}
+.sobre-lectura .solapa{background:#e9869f}
+.palabra-fondo{position:absolute;color:#f2a7bd;font-family:"Playfair Display",Georgia,serif;font-style:italic;white-space:nowrap;opacity:0;pointer-events:none;animation:flotar 10s ease-in-out forwards}
+@keyframes flotar{0%{opacity:0;transform:translateY(16px)}30%{opacity:.28}70%{opacity:.28}100%{opacity:0;transform:translateY(-16px)}}
+.candado{background:transparent;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:.4rem;margin:1.5rem auto;font:inherit;color:var(--fg);min-height:44px}
+.candado span{font-size:.9rem;color:var(--acento)}
+.galeria{display:grid;grid-template-columns:repeat(2,1fr);gap:.75rem;max-width:420px;margin:1.5rem auto 0}
+.galeria .tile{aspect-ratio:1;border:1px dashed var(--plata);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:.8rem;color:var(--plata);background:var(--rosa-suave);min-width:0}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="deco" style="top:6%;left:4%"><svg viewBox="0 0 40 40"><path d="M20 30 C10 28 8 18 12 14 C14 18 16 20 20 22 C24 20 26 18 28 14 C32 18 30 28 20 30Z" fill="#fff" stroke="#b9bec7" stroke-width="1"/><circle cx="20" cy="26" r="2" fill="#f2a7bd"/></svg></div>
+<div class="deco" style="top:12%;right:6%;opacity:.4"><svg viewBox="0 0 40 40"><path d="M20 4 L23 15 L35 15 L25 22 L29 34 L20 27 L11 34 L15 22 L5 15 L17 15Z" fill="#fff" stroke="#b9bec7" stroke-width=".8"/></svg></div>
+<div class="bow" style="bottom:18%;left:6%"><svg viewBox="0 0 40 24"><path d="M20 12 C12 2 2 6 4 12 C2 18 12 22 20 12Z M20 12 C28 2 38 6 36 12 C38 18 28 22 20 12Z" fill="#f2a7bd"/><circle cx="20" cy="12" r="2.5" fill="#fff"/></svg></div>
+<div class="bow" style="top:30%;right:8%;transform:rotate(12deg)"><svg viewBox="0 0 40 24"><path d="M20 12 C12 2 2 6 4 12 C2 18 12 22 20 12Z M20 12 C28 2 38 6 36 12 C38 18 28 22 20 12Z" fill="#f2a7bd"/><circle cx="20" cy="12" r="2.5" fill="#fff"/></svg></div>
+
+<audio id="musica" loop preload="auto" src="cancion.mp3"></audio>
+<!-- inicio -->
+<section id="inicio" class="screen activa">
+  <h1 style="font-size:2rem;margin:.5rem 0 0">para vos, emma ♡</h1>
+  <p class="frase">tengo algo preparado para vos, amor…</p>
+  <div class="sobre" id="sobre-bienvenida" role="button" tabindex="0" aria-label="abrir mi regalo">
+    <div class="solapa"></div>
+    <div class="sobre-label">abrir mi regalo</div>
+  </div>
+  <div class="tulipan-svg" style="margin:0 auto"><svg viewBox="0 0 40 60"><path d="M20 60 V30" stroke="#8fb88f" stroke-width="2" fill="none"/><path d="M20 30 C8 28 6 12 12 4 C16 14 18 20 20 22 C22 20 24 14 28 4 C34 12 32 28 20 30Z" fill="#f08aa6"/></svg></div>
+  <div id="bienvenida-texto" hidden>
+    <p class="frase">ahora podés elegir por dónde empezar.</p>
+  </div>
+  <div class="musica">3 y 33 <button class="boton" id="btn-musica" style="margin-top:.6rem;font-size:.85rem;min-height:36px">tocá para escuchar</button></div>
+</section>
+
+<!-- cartitas -->
+<section id="cartitas" class="screen">
+  <h2 style="font-size:1.8rem">cartitas</h2>
+  <p class="frase">elegí la que necesites ahora.</p>
+  <div class="grid-cartas" id="lista-cartas"></div>
+</section>
+
+<!-- nosotros, razones y juego quedan para la próxima versión -->
+<section id="nosotros" class="screen">
+  <h2 style="font-size:1.8rem">nosotros</h2>
+  <p class="frase">nuestra galería</p>
+  <button id="candado" class="candado" aria-label="abrir galería">
+    <svg viewBox="0 0 24 24" width="48" height="48"><rect x="5" y="11" width="14" height="10" rx="2" fill="#f2a7bd"/><path d="M8 11 V8 a4 4 0 0 1 8 0 V11" fill="none" stroke="#b9bec7" stroke-width="1.6"/></svg>
+    <span>tocá para abrir</span>
+  </button>
+  <div id="galeria" class="galeria" hidden>
+    <div class="tile">foto próximamente</div>
+    <div class="tile">foto próximamente</div>
+    <div class="tile">foto próximamente</div>
+    <div class="tile">foto próximamente</div>
+    <div class="tile">foto próximamente</div>
+    <div class="tile">foto próximamente</div>
+  </div>
+</section>
+
+<nav class="menu" aria-label="secciones">
+  <button data-ir="inicio" class="activo">inicio</button>
+  <button data-ir="cartitas">cartitas</button>
+  <button data-ir="nosotros">nosotros</button>
+</nav>
+
+<!-- lectura de carta -->
+<div id="lectura" role="dialog" aria-modal="true" aria-label="carta">
+  <div id="progreso"></div>
+  <button class="volver" id="btn-volver">volver</button>
+  <div id="capa-tulipanes"></div>
+  <div id="scroll">
+    <div class="sobre-lectura" id="sobre-lectura"><div class="solapa"></div></div>
+    <h2 id="lectura-titulo"></h2>
+    <div id="lectura-texto"></div>
+    <div class="firma" id="firma">te adoro, emma</div>
+    <div class="cierre" id="cierre">espero haberte sacado una sonrisa, amor ♡</div>
+  </div>
+</div>
+
+<script>
+const CARTAS = [
+  {
+    id: "triste",
+    titulo: "abrime cuando estés triste",
+    paras: [
+      "hola amor, la verdad que si estás leyendo esto es porque, bueno, como dice la misma carta, estás triste",
+      "la verdad que no sé qué estará pasando, si estás muy triste o si ya hablaste conmigo o incluso si me lo hayas contado. pero lo único que te tengo que decir es que trates de estar bien porque no me gusta verte así",
+      "capaz que estás pasando por un momento muy malo ahora, que la verdad que no sé qué es lo que nos preparará el futuro cuando estés triste, pero espero que puedas salir adelante. yo sé que tenés una fuerza enorme porque sos una mujer muy, muy valiosa",
+      "te amo mucho, como no tenés idea, y creo que eso se viene demostrando",
+      "y perdoname a veces si capaz estás triste por mis errores, porque como te digo, no sé qué habrá pasado o si habré hecho algo. pero perdón si a veces soy muy tonto o si hago cosas sin pensar",
+      "te pido que trates de sonreír porque esa sonrisa que tenés es impresionantemente hermosa, como no tenés idea",
+      "te agradezco mucho por la persona que sos. espero que podamos compartir toda una vida juntos, que espero el día de mañana poder levantarme, mirar a mi costado y no poder creer la mujer impresionantemente hermosa y buena que tengo a mi lado, y poder presumirte en todos lados",
+      "y sé que va a sonar gracioso ponerlo, pero solo te pido que trates de sonreír un poco a la vida porque te voy a decir una frase que algunas veces me sirve:",
+      "“cuando ves que un problema no tiene solución, ¿por qué te vas a preocupar? si no tiene solución. y cuando tiene solución, ¿para qué te vas a preocupar también, si tiene solución, amor?”",
+      "es una frase simple, pero con un significado. en el sentido de que no tenés que darle tanta importancia a las cosas que no podés controlar. si no tiene solución, bueno, mala suerte. capaz que en otro momento se va a dar una situación similar que vas a poder sobrellevar porque, como te digo, no sé qué estará pasando ahora",
+      "capaz que no podés sobrellevar esto y yo te estoy diciendo todo esto ahora porque tampoco puedo ver el futuro. pero lo único que te puedo decir es que quiero que estés bien, feliz y que siempre trates de mantener una sonrisa incluso cuando veas los días más difíciles",
+      "porque eso es lo que te destaca por la clase de mujer que sos, tan simpática",
+      "sé que tenés tus enojos, no te lo voy a negar, pero espero que trates de comprender alguna vez que sos una muy buena chica. capaz que tenés tus razones para estar triste, como te digo, pero tratá de sonreír un poco más a la vida",
+      "como me dijiste que le pida a Dios, pedile a Dios también, capaz que te ayude en este momento",
+      "y nada, si fue por un error mío, capaz que estás triste ahora por eso y tampoco sé qué habrá pasado, pero quiero que sepas que voy a estar para vos incluso en esos momentos. nunca quiero que sientas que tenés que pasar por algo sola",
+      "espero que estés bien, amor. perdón si me equivoqué en algo, si dije algo de más o si simplemente me expresé mal",
+      "pero bueno, eso. te amo mucho, sí, no tenés idea cómo te amo",
+      "y como te dije, si no me contaste el problema, contámelo porque capaz que te pueda ayudar. no te cierres y sientas que tenés que resolver todo sola",
+      "te adoro muchísimo, emma ❤️"
+    ]
+  },
+  {
+    id: "feliz",
+    titulo: "abrime cuando estés feliz",
+    paras: [
+      "bueno amor, la verdad que no sé por qué estarás feliz, pero me alegro muchísimo porque tus logros son mis logros y creo que ya te habré felicitado",
+      "no tenés idea de lo emocionado que estoy porque hayas cumplido esto, o no sé si estarás feliz por otra cosa en sí. pero lo mismo, que estés feliz me hace feliz a mí también",
+      "y no tenés idea cómo me gusta verte así, feliz, simpática. espero que te dure muchísimo esta felicidad porque no tenés idea cómo trato de que estés lo mayormente feliz, de tratar de que sonrías siempre",
+      "y bueno, eso. te amo mucho, amor. me alegra muchísimo que hayas podido cumplir esto",
+      "como te digo, no sé qué habrá pasado, pero de seguro si estoy yo ya te habré felicitado. tu familia también, y si no te felicitaron, bueno, te felicito yo",
+      "pero bueno, amor, te amo mucho, ¿sí? no tenés idea cuánto te adoro, mujer",
+      "sos impresionantemente perfecta. no me voy a cansar de decirte eso",
+      "quiero que disfrutes muchísimo este momento, que te sientas orgullosa de vos misma y que nunca dejes de celebrar cada cosa linda que te pase",
+      "porque si vos estás feliz, yo también lo estoy",
+      "te adoro, emma. disfrutá mucho tu felicidad, mi amor 🌷❤️"
+    ]
+  },
+  {
+    id: "enojada",
+    titulo: "abrime cuando estés enojada",
+    paras: [
+      "bueno amor, no sé qué habrá pasado porque estás enojada con la vida",
+      "sé que a veces hay situaciones en las que uno está enojado por ciertas circunstancias. la verdad que, como te digo, capaz que estás enojada conmigo, con tu mamá, con tu papá, incluso con tus hermanas o con la misma vida",
+      "pero como te dije siempre, tenés tus razones para estar enojada y tampoco te pido que te desenojes tan rápido",
+      "solo te pido que trates de estar bien. y si estás enojada, tomate tu tiempo, respirá, date tu espacio si lo necesitás y pensá bien las cosas, amor",
+      "pensá bien en las cosas y no hagas nada de lo que después te puedas arrepentir",
+      "y bueno, eso. esto te lo hago de corazón",
+      "la verdad que no sé qué pasará en un futuro. esto te lo hago un 3 de diciembre de 2026, sabiendo que no sé qué pasará más adelante",
+      "pero lo único que sé es que yo quiero seguir a tu lado, pase lo que pase. me voy a esforzar para seguir a tu lado",
+      "inclusive cuando menos te lo esperes, quiero estar ahí apoyándote en todo, acompañándote en tus momentos buenos y también en los difíciles",
+      "y bueno, simplemente eso, amor",
+      "te amo mucho y como te digo, no sé qué habrá pasado, pero sea lo que sea, date un tiempo, respirá, calmate y acordate de que siempre te amo y que mi intención es seguir eligiéndote todos los días",
+      "te adoro, mi amor ❤️"
+    ]
+  }
+];
+
+CARTAS.push({
+  "id": "amada",
+  "titulo": "abrime cuando quieras sentirte amada",
+  "paras": [
+    "hola amor, la verdad que esto lo vengo haciendo hace un tiempito y quería tomarme el tiempo de prepararte algo así, porque qué mejor que aprovechar algo que me gusta hacer para darte un detalle a vos. no sé muy bien cómo comenzar, pero supongo que lo mejor es empezar por el principio",
+    "me acuerdo perfectamente de aquel 22 de julio, cuando te escribí por primera vez. fue prácticamente tirar un mensaje a lo loco, sin esperar demasiado, porque sinceramente nunca pensé que me ibas a contestar, mucho menos una mujer como vos. y mirá todo lo que terminó pasando a partir de ese mensaje",
+    "desde entonces compartimos un montón de momentos que, aunque algunos parezcan pequeños, para mí significan muchísimo. te agradezco por la atención que me das, por tus mensajes, por el cariño, por escucharme y por cada detalle que tenés conmigo. incluso cosas tan simples como cuando te hiciste la T en las uñas, son detalles que capaz vos ni imaginás cuánto valoro",
+    "también agradezco la confianza que me tenés, hasta para mandarme esos videos que vos sabés cuáles son, no nos vamos a hacer los tontos jajajaj. pero dejando eso de lado, me encanta la confianza que fuimos construyendo y la posibilidad de compartir cosas con vos sin sentir que tengo que guardarme algo",
+    "me encanta la persona que sos conmigo, incluso cuando estás enojada, porque muchas veces, aunque tengas tus propios problemas, me escuchás, me aconsejás y te preocupás por mis logros. y eso es algo que valoro muchísimo, porque no solamente encontré a una mujer que me gusta, sino también a una persona con la que puedo hablar, confiar y compartir prácticamente cualquier cosa",
+    "no me alcanzan las palabras para describirte en una carta, ni siquiera con todas las secciones que preparé para vos podría explicarte completamente lo que significás para mí. como habrás visto, también hay una sección de fotos de nosotros que próximamente voy a incluir, cuando tengamos algunas para poner jajaja",
+    "pero por ahora simplemente quiero decirte gracias. gracias por escucharme, por prestarle atención a las cosas que me gustan, por interesarte en mis días, por preocuparte por mí y, sobre todo, por seguir eligiéndome. nunca me voy a cansar de agradecerte por esas pequeñas cosas que quizás vos considerás tontas, pero que para mí tienen un valor enorme",
+    "espero que el día de mañana nos sigamos eligiendo como lo venimos haciendo, porque no tenés idea de la cantidad de planes y cosas que quiero vivir a tu lado. sé que algunas pueden parecer un poquito difíciles por las circunstancias, pero eso no significa que no quiera intentarlo. quiero que podamos compartir las fiestas, vernos después de algún evento, pasar año nuevo juntos si se puede, invitarte al cumpleaños de mi mamá y también al de mi papá, que puedas conocerlos y que de a poquito vayas formando parte de mi vida de esa manera",
+    "capaz que te parezca algo intenso, teniendo en cuenta el poquito tiempo que llevamos, pero no tenés idea de la persona en la que te estás convirtiendo para mí. sos alguien que nunca imaginé encontrar y que hoy no quiero dejar de tener a mi lado",
+    "hubo un momento en el que sinceramente me rendí con la idea de encontrar a alguien. pensaba que capaz no era mi momento de estar en una relación, que necesitaba seguir estando solo o simplemente dejar de buscar algo que quizás estaba intentando forzar. y al final entendí que tenía que dejar de buscar y permitir que las cosas sucedieran",
+    "y cuando menos lo esperaba apareciste vos, me contestaste, me llamaste e incluso fuiste vos quien tomó la iniciativa de pedirme mi WhatsApp. son cosas que me acuerdo y que me hacen pensar en lo curioso que fue todo. si pudiera volver a aquel 22 de julio, volvería a mandarte ese mensaje sin pensarlo dos veces",
+    "también me acuerdo de cuando jugábamos a los diamantes y te daba esos diamantes para que te cambiaras ese nombre asqueroso que tenías jajajaj. por cierto, todavía te tenés que poner Thiago mi amor, eh, no me olvidé de eso",
+    "pero ahora sí, hablando en serio, te agradezco por la mujer que estás siendo conmigo. aunque todavía no tengamos ese título que tanto esperamos, me estás demostrando que sos mucho más que alguien con quien simplemente hablo. sos una persona en la que puedo confiar, a quien puedo contarle mis cosas, pedirle ayuda y con quien puedo ser yo mismo sin tener que fingir nada",
+    "nunca me voy a cansar de decirte que no me equivoqué al elegirte, incluso en los momentos difíciles. quiero seguir estando a tu lado, aprender de nuestros errores, solucionar las cosas cuando no salgan como esperamos y seguir construyendo esto que tenemos. porque no quiero que solamente compartamos los días en los que todo está bien, también quiero que podamos acompañarnos cuando las cosas se compliquen",
+    "y hablando de todo lo que quiero hacer con vos, espero pronto poder verte, llenarte de besos, abrazos, mimos y darte todo ese cariño que a veces solamente puedo demostrarte por una pantalla. no tenés idea de las ganas que tengo de compartir tiempo con vos, de poder mirarte, escucharte hablar y disfrutar de esos momentos que tanto venimos esperando",
+    "me gusta pensar en todo lo que todavía nos falta vivir. quiero que sigamos jugando, riéndonos, contándonos cosas y hasta puteando a todas las personas que juegan mal jajajaj. son esas pequeñas cosas las que hacen que disfrute tanto estar con vos",
+    "y hay algo que quizás no te dije tantas veces, pero desde que llegaste cambiaste un montón de mis costumbres. antes prácticamente ni bola le daba al teléfono, me quedaba con la computadora, hacía mis cosas y me dormía a cualquier hora. ahora me encuentro mirando cada tanto si tengo alguna notificación tuya y, cuando aparece, aunque esté haciendo cualquier otra cosa, trato de contestarte. creo que ya te habrás dado cuenta porque a veces parece que estoy esperando en el chat lamentablemente jajajaj",
+    "pero es que me gusta hablar con vos, me gusta saber cómo estás, qué hiciste durante el día y qué cosas tenés para contarme. incluso comencé a odiar un poquito las noches porque es cuando te vas a dormir y a amar las mañanas porque sé que volvemos a hablar, hacemos llamadas y jugamos. nunca pensé que una persona pudiera cambiarme tanto la manera de disfrutar mis días con algo tan simple como un mensaje",
+    "y quiero que sepas que nunca me voy a cansar de contarte cuentos, de inventarte historias o de buscar alguna manera de sacarte una sonrisa. quiero seguir descubriendo cosas de vos, conocer cada parte de tu personalidad, tus gustos, tus enojos, tus caprichos y hasta esas pequeñas cosas que quizás todavía no conozco",
+    "también quiero que sepas que tengo muchos sueños en los que me gustaría incluirte. capaz que te suene un poquito exagerado hablar de estas cosas ahora, pero algún día me gustaría formar una familia con vos, compartir una casa, despertarme y tenerte a mi lado. capaz que primero tengamos un hijo perro o un hijo gato, porque a los dos nos encantan los animales, y quién sabe, capaz que también terminemos teniendo esas vaquitas que tanto te gustan jajajaj",
+    "no te lo digo para apurarnos ni para que pensemos que tenemos que llegar a todo de inmediato, simplemente porque son cosas que me ilusiona imaginar con vos. me gusta pensar que todavía nos quedan muchísimas experiencias por compartir y que podemos ir construyéndolas de a poquito",
+    "tampoco te voy a negar que hubo días en los que me puse triste, especialmente cuando discutíamos o cuando sentía que quizás podía perderte. no porque dependa de vos para estar bien, sino porque después de tanto tiempo de no encontrar una conexión así, descubrir a alguien con quien realmente quiero compartir mis cosas y mis días hace que me importe muchísimo cuidar lo que estamos construyendo",
+    "no quiero que nuestros errores o malos entendidos sean más importantes que todo lo lindo que tenemos. quiero que podamos hablar, escucharnos y seguir eligiéndonos incluso cuando no sea tan fácil",
+    "y bueno amor, este detalle me salió del corazón. sé que hay personas que buscan cosas por internet y simplemente cambian algunas palabras, pero yo preferí hacerte algo desde cero, aprovechando que me gusta programar y que quería encontrar una manera diferente de demostrarte todo este cariño. capaz que no sea el regalo más grande del mundo, pero cada detalle está pensado para vos y espero que puedas sentirlo cuando recorras la página",
+    "no cualquier persona se gana esta parte de mí, ni estas ganas de hacer cosas que quizás antes ni se me hubieran ocurrido. y con vos me nace hacerlo, porque siento que vale la pena demostrarte lo importante que sos para mí",
+    "espero que algún día puedas meterte en mi mente y ver de la manera en la que te adoro, porque sinceramente no hay palabras que alcancen para explicarlo. no hay nadie que pueda reemplazar lo que siento por vos. hay una frase que me gusta mucho y dice que si tenés a la luna de frente, no hay necesidad de mirar las estrellas. y eso me pasa con vos, porque aunque existan millones de personas, yo quiero seguir mirando hacia el mismo lugar, quiero seguir eligiéndote a vos",
+    "me encanta la mujer que sos, la manera en la que me tratás, cómo te preocupás por mí y cómo conseguís hacerme feliz con cosas tan simples. me siento muy orgulloso de la persona que encontré y espero poder demostrarte cada día que también podés contar conmigo",
+    "y nada, emma, no sé si logré expresar todo lo que quería decirte, porque sinceramente podría seguir escribiendo muchísimo más y seguramente todavía me quedarían cosas por contarte. es la primera vez que preparo algo así, pero estoy seguro de que no va a ser la última, porque te merecés estos detalles y muchísimos más",
+    "gracias por aquel mensaje del 22 de julio, por haberme contestado, por haberme pedido mi WhatsApp, por cada llamada, cada risa, cada consejo y cada momento que compartimos",
+    "te adoro muchísimo, emma. te anhelo como no tenés idea y espero que podamos cumplir cada uno de esos planes que tantas veces imaginamos. quiero seguir conociéndote, seguir enamorándome de vos y que nunca nos falten motivos para elegirnos",
+    "y si hay algo que quiero que te quede claro después de leer todo esto es que no me arrepiento de haberte escrito aquel día, ni de haberme animado a conocerte, ni de todo lo que estoy sintiendo por vos",
+    "simplemente te amo, amor. muchísimo más de lo que estas palabras pueden explicar ❤️🌷"
+  ],
+  "palabras": [
+    "te amo emma como no te imaginas",
+    "mi mimi hermosa",
+    "sos mi vida",
+    "quiero compartir cada momento con vos"
+  ]
+});
+
+const KEY = "emma-cartas-v1";
+function leerEstado(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {leidas:[],posiciones:{}}; }catch(e){ return {leidas:[],posiciones:{}}; } }
+function guardarEstado(s){ try{ localStorage.setItem(KEY, JSON.stringify(s)); }catch(e){} }
+let estado = leerEstado();
+
+/* navegación entre secciones */
+function irA(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("activa", s.id === id));
+  document.querySelectorAll("nav.menu button").forEach(b => b.classList.toggle("activo", b.dataset.ir === id));
+  window.scrollTo(0,0);
+}
+document.querySelectorAll("nav.menu button").forEach(b => b.addEventListener("click", () => irA(b.dataset.ir)));
+
+/* bienvenida: sobre -> solapa -> mostrar cartitas */
+const sobreBienvenida = document.getElementById("sobre-bienvenida");
+function abrirBienvenida(){
+  if (sobreBienvenida.classList.contains("abierto")) { abrirCarta(CARTAS.findIndex(c => c.id === "amada")); return; }
+  sobreBienvenida.classList.add("abierto");
+  setTimeout(() => {
+    document.getElementById("bienvenida-texto").hidden = false;
+    const btn = document.createElement("button");
+    btn.className = "boton principal";
+    btn.textContent = "ver las cartitas";
+    btn.onclick = () => irA("cartitas");
+    document.getElementById("bienvenida-texto").appendChild(btn);
+  }, 900);
+  setTimeout(() => abrirCarta(CARTAS.findIndex(c => c.id === "amada")), 1700);
+}
+sobreBienvenida.addEventListener("click", abrirBienvenida);
+sobreBienvenida.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") abrirBienvenida(); });
+
+/* lista de sobres */
+const lista = document.getElementById("lista-cartas");
+const tonos = ["#f2a7bd","#f6b98f","#b9a6e0","#e98fa8"];
+CARTAS.forEach((c, i) => {
+  if (c.id === "amada") return;
+  const card = document.createElement("div");
+  card.className = "carta-card";
+  card.innerHTML = `
+    <div class="sobre" role="button" tabindex="0" style="background:${tonos[i]}">
+      <div class="solapa"></div>
+      <div class="sobre-label">${c.titulo}</div>
+    </div>
+    <div class="leida" id="estado-${c.id}"></div>`;
+  card.querySelector(".sobre").addEventListener("click", () => abrirCarta(i));
+  card.querySelector(".sobre").addEventListener("keydown", e => { if (e.key === "Enter") abrirCarta(i); });
+  lista.appendChild(card);
+});
+function marcarLeidas(){
+  CARTAS.forEach(c => {
+    const el = document.getElementById("estado-"+c.id);
+    if (el) el.textContent = estado.leidas.includes(c.id) ? "leída ♡" : "";
+  });
+}
+marcarLeidas();
+
+/* lectura */
+const lectura = document.getElementById("lectura");
+const scroll = document.getElementById("scroll");
+const progreso = document.getElementById("progreso");
+const capa = document.getElementById("capa-tulipanes");
+let cartaActual = null, timerTulipanes = null, timersTexto = [];
+
+function abrirCarta(i){
+  const c = CARTAS[i];
+  cartaActual = c;
+  lectura.classList.add("activa");
+  document.getElementById("lectura-titulo").textContent = c.titulo;
+  const cont = document.getElementById("lectura-texto");
+  cont.innerHTML = "";
+  c.paras.forEach(t => { const p = document.createElement("p"); p.textContent = t; cont.appendChild(p); });
+  document.getElementById("firma").classList.remove("visible");
+  document.getElementById("cierre").classList.remove("visible");
+  scroll.scrollTop = 0;
+  const sobre = document.getElementById("sobre-lectura");
+  sobre.classList.remove("abierto");
+  setTimeout(() => sobre.querySelector(".solapa").style.transform = "rotateX(180deg)", 200);
+  // mostrar párrafos de forma progresiva
+  const ps = cont.querySelectorAll("p");
+  ps.forEach((p, k) => timersTexto.push(setTimeout(() => p.classList.add("visible"), 1200 + k * 650)));
+  timersTexto.push(setTimeout(() => { document.getElementById("firma").classList.add("visible"); }, 1200 + ps.length * 650));
+  programarTulipanes();
+  scroll.addEventListener("scroll", onScroll);
+  lectura.focus?.();
+}
+function onScroll(){
+  const max = scroll.scrollHeight - scroll.clientHeight;
+  const pct = max > 0 ? scroll.scrollTop / max : 1;
+  progreso.style.width = (pct*100).toFixed(1) + "%";
+  if (cartaActual) estado.posiciones[cartaActual.id] = Math.round(scroll.scrollTop);
+  if (pct > .97 && cartaActual) {
+    document.getElementById("cierre").classList.add("visible");
+    if (!estado.leidas.includes(cartaActual.id)) { estado.leidas.push(cartaActual.id); guardarEstado(estado); marcarLeidas(); }
+  }
+  guardarEstado(estado);
+}
+function cerrarCarta(){
+  const idCerrada = cartaActual && cartaActual.id;
+  lectura.classList.remove("activa");
+  scroll.removeEventListener("scroll", onScroll);
+  clearTimeout(timerTulipanes);
+  timersTexto.forEach(clearTimeout); timersTexto = [];
+  capa.innerHTML = "";
+  cartaActual = null;
+  marcarLeidas();
+  if (idCerrada === "amada") irA("inicio");
+}
+document.getElementById("btn-volver").addEventListener("click", cerrarCarta);
+
+/* tulipanes y pétalos cada 15–20 s, aleatorios */
+function programarTulipanes(){
+  clearTimeout(timerTulipanes);
+  const siguiente = () => 15000 + Math.random()*5000;
+  const lanzar = () => {
+    if (!cartaActual) return;
+    lanzarTulipanes();
+    timerTulipanes = setTimeout(lanzar, siguiente());
+  };
+  timerTulipanes = setTimeout(lanzar, 8000 + Math.random()*4000);
+}
+function lanzarPalabra(){
+  if (!cartaActual || !cartaActual.palabras) return;
+  const pal = cartaActual.palabras[Math.floor(Math.random()*cartaActual.palabras.length)];
+  const el = document.createElement("div");
+  el.className = "palabra-fondo";
+  el.textContent = pal;
+  el.style.top = (12 + Math.random()*70) + "%";
+  el.style.left = (4 + Math.random()*30) + "%";
+  el.style.fontSize = (0.9 + Math.random()*0.5) + "rem";
+  capa.appendChild(el);
+  setTimeout(() => el.remove(), 11000);
+}
+function lanzarTulipanes(){
+  lanzarPalabra();
+  const n = 2 + Math.floor(Math.random()*2);
+  for (let k = 0; k < n; k++){
+    const t = document.createElement("div");
+    t.className = "tulipan-flotante";
+    t.style.left = (8 + Math.random()*78) + "%";
+    t.style.setProperty("--dur", (6 + Math.random()*3) + "s");
+    t.style.transform = `scale(${0.75 + Math.random()*0.5}) rotate(${(Math.random()*16-8).toFixed(1)}deg)`;
+    t.innerHTML = `<svg viewBox="0 0 40 60"><path d="M20 60 V30" stroke="#8fb88f" stroke-width="2" fill="none"/><path d="M20 30 C8 28 6 12 12 4 C16 14 18 20 20 22 C22 20 24 14 28 4 C34 12 32 28 20 30Z" fill="#f08aa6"/></svg>`;
+    capa.appendChild(t);
+    setTimeout(() => t.remove(), 10000);
+  }
+  for (let k = 0; k < 8; k++){
+    const p = document.createElement("div");
+    p.className = "petalo";
+    p.style.left = Math.random()*100 + "%";
+    p.style.setProperty("--dur2", (7 + Math.random()*5) + "s");
+    p.style.animationDelay = (Math.random()*2) + "s";
+    capa.appendChild(p);
+    setTimeout(() => p.remove(), 13000);
+  }
+}
+
+/* restaurar lo último que se leyó */
+(function(){
+  if (estado.leidas.length) marcarLeidas();
+})();
+document.getElementById("candado").addEventListener("click", () => {
+  document.getElementById("galeria").hidden = false;
+  document.getElementById("candado").hidden = true;
+});
+/* música: arranca con el primer toque (Safari no permite audio automático) */
+const audioEl = document.getElementById("musica");
+const btnMusica = document.getElementById("btn-musica");
+audioEl.volume = .6;
+audioEl.addEventListener("error", () => { btnMusica.textContent = "música no disponible"; });
+function sonar(){ return audioEl.play().then(() => { btnMusica.textContent = "pausar música"; }).catch(e => { btnMusica.textContent = "no suena: " + ((e && e.name) || "error") + " (tocá de nuevo)"; }); }
+document.addEventListener("pointerdown", function primerToque(){
+  sonar();
+  document.removeEventListener("pointerdown", primerToque);
+}, { once: false });
+btnMusica.addEventListener("click", () => {
+  if (audioEl.paused) sonar(); else { audioEl.pause(); btnMusica.textContent = "seguir música"; }
+});
+</script>
