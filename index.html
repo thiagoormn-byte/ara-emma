@@ -64,6 +64,17 @@ nav.menu button.activo{background:var(--rosa-suave)}
 .candado span{font-size:.9rem;color:var(--acento)}
 .galeria{display:grid;grid-template-columns:repeat(2,1fr);gap:.75rem;max-width:420px;margin:1.5rem auto 0}
 .galeria .tile{aspect-ratio:1;border:1px dashed var(--plata);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:.8rem;color:var(--plata);background:var(--rosa-suave);min-width:0}
+.dia-card{max-width:320px;margin:.5rem auto 0;padding:1rem 1.2rem;border:1px solid var(--plata);border-radius:14px;background:var(--rosa-suave)}
+.dia-card .buenos{margin:0 0 .6rem;font-family:"Playfair Display",Georgia,serif;font-style:italic;font-size:1.05rem;line-height:1.5}
+.dia-card .contador{margin:0;font-size:.85rem;color:var(--acento)}
+.dia-card .contador span{font-size:1.4rem;font-weight:600;color:var(--fg);font-variant-numeric:tabular-nums}
+.sobre-wrap{position:relative;width:min(78vw,300px);margin:1.5rem auto}
+.sobre-wrap .sobre{margin:0}
+.sello{position:absolute;right:-14px;bottom:-24px;width:84px;height:84px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fbd0de,#e07a9b 60%,#c4577a);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(-12deg);box-shadow:0 6px 14px rgba(0,0,0,.25);pointer-events:none;z-index:3}
+.sello::before{content:"";position:absolute;inset:6px;border:1px dashed rgba(255,255,255,.75);border-radius:50%}
+.sello span{font-family:"Playfair Display",Georgia,serif;font-size:1.9rem;line-height:1;font-style:italic;font-variant-numeric:tabular-nums}
+.sello small{font-size:.6rem;letter-spacing:.06em;text-transform:uppercase;margin-top:3px}
+.dia-card .reloj{margin:0;font-size:1.15rem;letter-spacing:.04em;color:var(--acento);font-variant-numeric:tabular-nums;font-weight:600}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
 
@@ -77,11 +88,17 @@ nav.menu button.activo{background:var(--rosa-suave)}
 <section id="inicio" class="screen activa">
   <h1 style="font-size:2rem;margin:.5rem 0 0">para vos, emma ♡</h1>
   <p class="frase">tengo algo preparado para vos, amor…</p>
-  <div class="sobre" id="sobre-bienvenida" role="button" tabindex="0" aria-label="abrir mi regalo">
-    <div class="solapa"></div>
-    <div class="sobre-label">abrir mi regalo</div>
+  <div class="sobre-wrap">
+    <div class="sobre" id="sobre-bienvenida" role="button" tabindex="0" aria-label="abrir mi regalo">
+      <div class="solapa"></div>
+      <div class="sobre-label">abrir mi regalo</div>
+    </div>
   </div>
   <div class="tulipan-svg" style="margin:0 auto"><svg viewBox="0 0 40 60"><path d="M20 60 V30" stroke="#8fb88f" stroke-width="2" fill="none"/><path d="M20 30 C8 28 6 12 12 4 C16 14 18 20 20 22 C22 20 24 14 28 4 C34 12 32 28 20 30Z" fill="#f08aa6"/></svg></div>
+  <div id="dia-card" class="dia-card">
+    <p class="buenos" id="buenos-dias"></p>
+    <p class="reloj" id="reloj" aria-label="tiempo juntos">--:--:-- (0 días)</p>
+  </div>
   <div id="bienvenida-texto" hidden>
     <p class="frase">ahora podés elegir por dónde empezar.</p>
   </div>
@@ -257,17 +274,9 @@ document.querySelectorAll("nav.menu button").forEach(b => b.addEventListener("cl
 /* bienvenida: sobre -> solapa -> mostrar cartitas */
 const sobreBienvenida = document.getElementById("sobre-bienvenida");
 function abrirBienvenida(){
-  if (sobreBienvenida.classList.contains("abierto")) { abrirCarta(CARTAS.findIndex(c => c.id === "amada")); return; }
+  const idx = CARTAS.findIndex(c => c.id === "amada");
   sobreBienvenida.classList.add("abierto");
-  setTimeout(() => {
-    document.getElementById("bienvenida-texto").hidden = false;
-    const btn = document.createElement("button");
-    btn.className = "boton principal";
-    btn.textContent = "ver las cartitas";
-    btn.onclick = () => irA("cartitas");
-    document.getElementById("bienvenida-texto").appendChild(btn);
-  }, 900);
-  setTimeout(() => abrirCarta(CARTAS.findIndex(c => c.id === "amada")), 1700);
+  setTimeout(() => abrirCarta(idx), 900);
 }
 sobreBienvenida.addEventListener("click", abrirBienvenida);
 sobreBienvenida.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") abrirBienvenida(); });
@@ -346,7 +355,7 @@ function cerrarCarta(){
   capa.innerHTML = "";
   cartaActual = null;
   marcarLeidas();
-  if (idCerrada === "amada") irA("inicio");
+  if (idCerrada === "amada") { sobreBienvenida.classList.remove("abierto"); irA("inicio"); }
 }
 document.getElementById("btn-volver").addEventListener("click", cerrarCarta);
 
@@ -405,6 +414,45 @@ document.getElementById("candado").addEventListener("click", () => {
   document.getElementById("galeria").hidden = false;
   document.getElementById("candado").hidden = true;
 });
+/* buenos días: cada día sale una combinación distinta (1000 posibles), fija para ese día; el contador cuenta desde el 15/11/26 */
+(function(){
+  const aperturas = ["muy buenos días amor", "muy buen día mi reina", "muy buenos días mi vida", "muy buenos días, linda", "muy buenos días, mi amor", "muy buenos días, mi cielo", "muy buen día, mi corazón", "muy buenos días, hermosa", "muy buenos días, mi princesa", "muy buenos días, mi amor de mi vida"];
+  const medios = ["espero que hayas despertado bien mi reina", "espero que hayas dormido lindo y despertado mejor", "espero que hayas despertado con una sonrisa", "espero que hayas descansado bien, mi reina", "espero que hayas arrancado el día con energía", "espero que hayas dormido rico y soñado conmigo", "espero que el café de hoy te salga riquísimo", "espero que hayas despertado con ganas de todo", "espero que este día te trate muy bien", "espero que hayas despertado pensando en mí, mi reina"];
+  const cierres = ["te mando un beso enorme y un abrazo", "te mando un beso enorme y un abrazo gigante", "te mando un besito y un abrazo muy fuerte", "te mando un beso enorme y un abrazo, te amo", "te mando un abrazo de los que te aprietan", "te mando besos hasta que te canses", "te mando un beso y un abrazo para empezar bien", "te mando mil besos y un abrazo bien fuerte", "te mando un abrazo enorme y un beso en la mejilla", "te mando un beso enorme, un abrazo y todo mi amor"];
+  const hoy = new Date();
+  const diaHoy = Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+  const inicio = Date.UTC(2026, 10, 15);
+  const dias = Math.round((diaHoy - inicio) / 86400000);
+  const d = Math.abs(dias);
+  // mezcla determinística por día: cada parte sale "al azar" pero no cambia durante el día
+  const elegir = (semilla, lista) => {
+    const x = Math.sin(d * 12.9898 + semilla * 78.233) * 43758.5453;
+    return lista[Math.floor((x - Math.floor(x)) * lista.length)];
+  };
+  const el = document.getElementById("buenos-dias");
+  if (el) el.textContent = elegir(1, aperturas) + ", " + elegir(2, medios) + ". " + elegir(3, cierres) + ".";
+  const num = document.getElementById("contador-num");
+  if (num) num.textContent = dias >= 0 ? String(dias) : "0";
+})();
+
+/* reloj en vivo desde el 15/11/26 00:00 */
+(function(){
+  const el = document.getElementById("reloj");
+  if (!el) return;
+  const inicioMs = new Date(2026, 10, 15).getTime();
+  const pad = n => String(n).padStart(2, "0");
+  const tick = () => {
+    const ms = Math.max(0, Date.now() - inicioMs);
+    const horas = Math.floor(ms / 3600000);
+    const min = Math.floor(ms / 60000) % 60;
+    const seg = Math.floor(ms / 1000) % 60;
+    const dias = Math.floor(horas / 24);
+    el.textContent = horas + ":" + pad(min) + ":" + pad(seg) + " (" + dias + " días)";
+  };
+  tick();
+  setInterval(tick, 1000);
+})();
+
 /* música: arranca con el primer toque (Safari no permite audio automático) */
 const audioEl = document.getElementById("musica");
 const btnMusica = document.getElementById("btn-musica");
